@@ -119,12 +119,12 @@ jobs:
         run: |
           [ "$RUNNER_OS" != macOS ] || export APPLE_SIGNING_IDENTITY="$MAC_SIGN_IDENTITY"
           npx --yes "@tauri-apps/cli@$TAURI_CLI_VERSION" build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
-      - name: Check the app and dtach carry the fixed certificate
+      - name: Check the app and its sidecars carry the fixed certificate
         if: runner.os == 'macOS'
         shell: bash
         run: |
           shopt -s nullglob; APP=(target/${{ matrix.target }}/release/bundle/macos/*.app)
-          for f in "${APP[0]}" "${APP[0]}/Contents/MacOS/dtach" "${APP[0]}/Contents/MacOS/claude-office"; do
+          for f in "${APP[0]}" "${APP[0]}/Contents/MacOS/dtach" "${APP[0]}/Contents/MacOS/claude-office" "${APP[0]}/Contents/MacOS/gemini-app-ctl"; do
             codesign -d -r- "$f" 2>&1 | grep -q "certificate root = H\"$MAC_SIGN_ROOT\"" \
               || { echo "::error::$f is not signed with the fixed certificate"; codesign -d -r- "$f"; exit 1; }
           done
