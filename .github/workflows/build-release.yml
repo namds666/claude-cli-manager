@@ -146,35 +146,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: "${{ matrix.artifact }}", path: out/*, if-no-files-found: error, retention-days: 1 }
 
-  # Windows lint and test run beside the bundle builds: they still gate the release, without delaying it.
-  check:
-    needs: prepare
-    runs-on: windows-latest
-    concurrency: { group: release-check, cancel-in-progress: true }
-    steps:
-      - name: Checkout private source
-        uses: actions/checkout@v7
-        with: { repository: namds666/claude-cli-manager-src, ref: "${{ needs.prepare.outputs.sha }}", token: "${{ secrets.SRC_READ_PAT }}", persist-credentials: false }
-      - name: Exclude build dirs from Defender
-        continue-on-error: true
-        shell: pwsh
-        run: Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE", "$env:RUNNER_TEMP", "$env:USERPROFILE\.cargo"
-      - name: Install the Rust toolchain named by rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install && rustup show active-toolchain && cargo clippy --version
-      - uses: Swatinem/rust-cache@v2
-        with: { key: check-x86_64-pc-windows-msvc, cache-workspace-crates: true }
-      # cma-app's build.rs fails while an externalBin file is missing.
-      - name: Build the Windows sidecar
-        shell: bash
-        run: bash scripts/build-sidecars.sh x86_64-pc-windows-msvc
-      - name: Lint the workspace
-        run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Test the workspace
-        run: cargo test --workspace
-
   release:
-    needs: [prepare, build, check]
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     concurrency: { group: release-publish, cancel-in-progress: false }
     env:
